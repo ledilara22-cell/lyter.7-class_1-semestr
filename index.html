@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Веб-квест: Українська література, 7 клас (I семестр)</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --accent-gold: #fbbf24;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-blue: #38bdf8;
+            --text-light: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Модальні вікна */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.92);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .hidden { display: none !important; }
+
+        .modal {
+            background: var(--panel-bg);
+            border: 2px solid var(--accent-gold);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 620px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            position: relative;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .modal h2 {
+            color: var(--accent-gold);
+            margin-bottom: 14px;
+            text-align: center;
+            font-size: 22px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 30px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .close-btn:hover { color: var(--accent-red); }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #cbd5e1; }
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 11px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+            font-size: 16px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 18px 0;
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+        .checkbox-group input { width: 22px; height: 22px; cursor: pointer; }
+
+        .btn {
+            background: var(--accent-gold);
+            color: #0f172a;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+        .btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+        .btn:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
+        .btn-danger { background: var(--accent-red); color: white; width: auto; padding: 8px 14px; font-size: 13px; }
+        .btn-cert { background: var(--accent-blue); color: #0f172a; margin-bottom: 10px; }
+
+        /* Верхня панель */
+        .top-bar {
+            background: var(--panel-bg);
+            padding: 10px 14px;
+            border-bottom: 2px solid #334155;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .stats { display: flex; gap: 16px; font-size: 15px; font-weight: bold; flex-wrap: wrap; }
+        .stats span b { color: var(--accent-gold); }
+        .timer-warn { color: var(--accent-red) !important; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+
+        .task-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            justify-content: center;
+            flex: 1;
+            min-width: 240px;
+        }
+        .pill {
+            width: 26px;
+            height: 26px;
+            border-radius: 5px;
+            background: #334155;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .pill.correct { background: var(--accent-green); color: #0f172a; }
+        .pill.wrong { background: var(--accent-red); color: white; }
+
+        /* Ігрове поле з картою */
+        .game-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 8px;
+            overflow: auto;
+        }
+
+        .map-wrapper {
+            position: relative;
+            display: inline-block;
+            max-width: 100%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .map-wrapper img {
+            display: block;
+            width: 100%;
+            max-height: 70vh;
+            height: auto;
+            object-fit: contain;
+            user-select: none;
+        }
+
+        /* Інтерактивні об'єкти на карті з похитуванням при наведенні */
+        .hotspot {
+            position: absolute;
+            width: 4.8%;
+            height: 7.5%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(16px, 2.2vw, 26px);
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px dashed rgba(251, 191, 36, 0.75);
+            transition: background 0.2s;
+        }
+
+        @keyframes wobble {
+            0% { transform: translate(-50%, -50%) rotate(0deg) scale(1.1); }
+            25% { transform: translate(-50%, -50%) rotate(-10deg) scale(1.15); }
+            50% { transform: translate(-50%, -50%) rotate(10deg) scale(1.15); }
+            75% { transform: translate(-50%, -50%) rotate(-6deg) scale(1.15); }
+            100% { transform: translate(-50%, -50%) rotate(0deg) scale(1.1); }
+        }
+
+        .hotspot:hover:not(.done) {
+            background: rgba(251, 191, 36, 0.35);
+            border-style: solid;
+            animation: wobble 0.6s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        .hotspot.correct-mark {
+            background: rgba(34, 197, 94, 0.88);
+            border: 2px solid white;
+            color: white;
+            cursor: default;
+        }
+
+        .hotspot.wrong-mark {
+            background: rgba(239, 68, 68, 0.88);
+            border: 2px solid white;
+            color: white;
+            cursor: default;
+        }
+
+        /* Двері у класі (перехід на кодову фразу) */
+        .door-hotspot {
+            width: 6.5%;
+            height: 14%;
+            border-radius: 10px;
+            border: 2px solid var(--accent-gold);
+            background: rgba(251, 191, 36, 0.22);
+            box-shadow: 0 0 14px var(--accent-gold);
+        }
+
+        /* Нижня панель із буквами */
+        .bottom-bar {
+            background: var(--panel-bg);
+            padding: 10px 14px;
+            border-top: 2px solid #334155;
+            text-align: center;
+        }
+        .bottom-bar p { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+        .letters-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 5px;
+        }
+        .letter-box {
+            width: 30px;
+            height: 34px;
+            border-radius: 5px;
+            background: #0f172a;
+            border: 2px solid #475569;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .letter-box.got-letter { border-color: var(--accent-green); color: var(--accent-gold); background: rgba(34, 197, 94, 0.15); }
+        .letter-box.got-wrong { border-color: var(--accent-red); color: var(--accent-red); background: rgba(239, 68, 68, 0.15); }
+
+        /* Завдання */
+        .match-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            background: #0f172a;
+            padding: 8px 10px;
+            border-radius: 8px;
+            flex-wrap: wrap;
+        }
+        .match-row select {
+            width: 55%;
+            min-width: 140px;
+            padding: 7px;
+            background: #1e293b;
+            color: white;
+            border: 1px solid #475569;
+            border-radius: 6px;
+        }
+
+        .level-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            background: #334155;
+            color: var(--accent-gold);
+        }
+        .attempts-info { font-size: 13px; color: #38bdf8; margin-bottom: 10px; font-weight: bold; }
+        .task-text { font-size: 16px; line-height: 1.5; margin-bottom: 14px; }
+        .task-feedback { min-height: 22px; margin-top: 10px; font-weight: bold; text-align: center; }
+
+        .code-inputs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 14px 0;
+        }
+        .code-inputs input {
+            padding: 10px;
+            font-size: 16px;
+            text-align: center;
+            border-radius: 8px;
+            border: 2px solid var(--accent-gold);
+            background: #0f172a;
+            color: white;
+        }
+
+        .rules-list { padding-left: 20px; line-height: 1.6; color: #cbd5e1; font-size: 14px; }
+        .rules-list li { margin-bottom: 6px; }
+
+        .result-box {
+            background: #0f172a;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 14px 0;
+            text-align: center;
+            border: 1px solid #334155;
+        }
+        .result-grade { font-size: 44px; font-weight: bold; color: var(--accent-green); margin: 8px 0; }
+
+        /* Адаптивність для малих екранів */
+        @media (max-width: 640px) {
+            .top-bar { flex-direction: column; align-items: stretch; text-align: center; }
+            .stats { justify-content: center; }
+            .btn-danger { width: 100%; }
+            .code-inputs { grid-template-columns: 1fr; }
+            .match-row select { width: 100%; }
+            .hotspot { width: 6.5%; height: 9%; }
+            .door-hotspot { width: 8.5%; height: 15%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Реєстрація -->
+    <div id="reg-overlay" class="overlay">
+        <div class="modal">
+            <h2>📚 Літературний веб-квест (7 клас)</h2>
+            <p style="text-align:center; color:#cbd5e1; margin-bottom:16px; font-size:14px;">
+                Тема: <b>Узагальнення вивченого за I семестр</b><br>(за підручником О. Заболотного, 2014)
+            </p>
+            <div class="form-group">
+                <label for="lastName">Прізвище:</label>
+                <input type="text" id="lastName" placeholder="Введіть прізвище">
+            </div>
+            <div class="form-group">
+                <label for="firstName">Ім'я:</label>
+                <input type="text" id="firstName" placeholder="Введіть ім'я">
+            </div>
+            <div class="form-group">
+                <label for="studentClass">Клас:</label>
+                <input type="text" id="studentClass" placeholder="Наприклад: 7-А">
+            </div>
+            <button class="btn" onclick="goToInstructions()">Далі</button>
+        </div>
+    </div>
+
+    <!-- 2. Інструкція -->
+    <div id="inst-overlay" class="overlay hidden">
+        <div class="modal">
+            <h2>📜 Правила квесту</h2>
+            <ul class="rules-list">
+                <li>У класі заховано <b>24 завдання</b> з української літератури. На виконання є <b>20 хвилин</b>.</li>
+                <li>На кожне завдання надається <b>2 спроби</b>.</li>
+                <li>За правильну відповідь отримуєш <b>1 бал</b>, об'єкт на карті позначається <b>✓</b>, а внизу з'являється <b>літера</b> (22 завдання з літерою, 2 — бонусні без літери).</li>
+                <li>За неправильну відповідь або вихід на іншу вкладку завдання <b>блокується</b> (<b>✗</b>).</li>
+                <li>Коли збереш літери, натисни на <b>Двері у класі</b>, щоб ввести кодову фразу з 4 слів.</li>
+                <li>У кінці ти отримаєш оцінку за <b>12-бальною системою</b> та зможеш завантажити <b>сертифікат</b>.</li>
+            </ul>
+            <div class="checkbox-group">
+                <input type="checkbox" id="agreeCheck" onchange="toggleStartBtn()">
+                <label for="agreeCheck" style="margin:0; cursor:pointer;">Я ознайомився(-лась) з правилами квесту</label>
+            </div>
+            <button id="startBtn" class="btn" disabled onclick="startGame()">Почати квест!</button>
+        </div>
+    </div>
+
+    <!-- 3. Модальне вікно завдання -->
+    <div id="task-overlay" class="overlay hidden">
+        <div class="modal">
+            <span id="task-level" class="level-badge"></span>
+            <h2 id="task-title">Завдання</h2>
+            <p id="attempts-info" class="attempts-info">Залишилося спроб: 2</p>
+            <div id="task-body" class="task-text"></div>
+            <div id="task-input-area"></div>
+            <p id="task-feedback" class="task-feedback"></p>
+            <button class="btn" id="submit-task-btn" style="margin-top:12px;" onclick="submitTask()">Відповісти</button>
+        </div>
+    </div>
+
+    <!-- 4. Модальне вікно кодової фрази (Двері) -->
+    <div id="code-overlay" class="overlay hidden">
+        <div class="modal">
+            <button class="close-btn" onclick="closeCodeModal()" title="Закрити та повернутися на карту">&times;</button>
+            <h2>🚪 Кодова фраза (Двері)</h2>
+            <p style="text-align:center; color:#cbd5e1; font-size:14px;">
+                Введи 4 слова, які утворилися з отриманих літер:
+            </p>
+            <div class="code-inputs">
+                <input type="text" id="word1" placeholder="1-ше слово">
+                <input type="text" id="word2" placeholder="2-ге слово">
+                <input type="text" id="word3" placeholder="3-тє слово">
+                <input type="text" id="word4" placeholder="4-те слово">
+            </div>
+            <p id="code-feedback" style="text-align:center; min-height:22px; margin-bottom:10px; font-weight:bold;"></p>
+            <button class="btn" onclick="checkCodePhrase()">Відчинити двері</button>
+        </div>
+    </div>
+
+    <!-- 5. Результати та сертифікат -->
+    <div id="result-overlay" class="overlay hidden">
+        <div class="modal">
+            <h2>🏆 Результати квесту</h2>
+            <div class="result-box">
+                <p id="res-student" style="font-size:18px; font-weight:bold; margin-bottom:6px;"></p>
+                <p id="res-time" style="color:#cbd5e1; margin-bottom:4px;"></p>
+                <p id="res-score" style="color:#cbd5e1; margin-bottom:4px;"></p>
+                <p id="res-code" style="color:var(--accent-gold); margin-bottom:8px; font-size:14px;"></p>
+                <hr style="border-color:#334155; margin:10px 0;">
+                <p>Твоя оцінка (12-бальна система):</p>
+                <div id="res-grade" class="result-grade">0</div>
+            </div>
+            <button class="btn btn-cert" onclick="downloadCertificate()">📜 Завантажити сертифікат (PNG)</button>
+            <button class="btn" onclick="location.reload()">Пройти ще раз</button>
+        </div>
+    </div>
+
+    <!-- ІНТЕРФЕЙС ГРИ -->
+    <header class="top-bar">
+        <div class="stats">
+            <span>⏱ Час: <b id="timer">20:00</b></span>
+            <span>⭐ Бали: <b id="score">0</b> / 24</span>
+        </div>
+        <div class="task-pills" id="task-pills"></div>
+        <button class="btn btn-danger" onclick="finishGame()">Завершити достроково</button>
+    </header>
+
+    <main class="game-area">
+        <div class="map-wrapper" id="map-wrapper">
+            <img src="class.jpg" alt="Класна кімната" id="quest-map">
+            <!-- Двері у класі (перехід на кодову фразу) -->
+            <div class="hotspot door-hotspot" style="left: 19%; top: 36%;" onclick="openCodeModal()" title="Двері — ввести кодову фразу">🚪</div>
+        </div>
+    </main>
+
+    <footer class="bottom-bar">
+        <p>Зібрані літери для кодової фрази (4 слова на дверях класу):</p>
+        <div class="letters-grid" id="letters-grid"></div>
+    </footer>
+
+    <script>
+        // Кодова фраза: "Книга вчить бачити більше." -> 22 літери без пробілів і крапки
+        // 22 завдання з літерами, 2 завдання без літери (letter: null)
+        const tasks = [
+            // --- ПОЧАТКОВИЙ ТА СЕРЕДНІЙ РІВНІ (12 завдань = 50%) ---
+            {
+                id: 1, left: 24, top: 18, level: "Початковий рівень",
+                type: "input",
+                question: "Як називається невеликий віршований твір, який співається? (народна ...)",
+                answer: "пісня", letter: "К"
+            },
+            {
+                id: 2, left: 50, top: 11, level: "Початковий рівень",
+                type: "fill",
+                question: "Заповніть пропуск: «Захар Беркут» — це історична ___ Івана Франка.",
+                answer: "повість", letter: "Н"
+            },
+            {
+                id: 3, left: 48, top: 24, level: "Початковий рівень",
+                type: "input",
+                question: "Хто автор повісті «Захар Беркут»? (Впишіть лише прізвище)",
+                answer: "франко", letter: "И"
+            },
+            {
+                id: 4, left: 66, top: 29, level: "Початковий рівень",
+                type: "input",
+                question: "Як називається народна пісня, яку співають про козацькі походи та битви?",
+                answer: "історична", letter: "Г"
+            },
+            {
+                id: 5, left: 78, top: 25, level: "Початковий рівень",
+                type: "fill",
+                question: "Заповніть пропуск: Головний герой балади «Тополя» Тараса Шевченка — це ___ (хто?).",
+                answer: "дівчина", letter: "А"
+            },
+            {
+                id: 6, left: 50, top: 38, level: "Середній рівень",
+                type: "input",
+                question: "Назвіть прізвище автора вірша «Мені однаково...».",
+                answer: "шевченко", letter: "В"
+            },
+            {
+                id: 7, left: 63, top: 47, level: "Середній рівень",
+                type: "fill",
+                question: "Заповніть пропуск: Пісня «Ой на горі та женці жнуть» належить до ___ пісень.",
+                answer: "козацьких", letter: "Ч"
+            },
+            {
+                id: 8, left: 37, top: 48, level: "Середній рівень",
+                type: "input",
+                question: "Хто з героїв повісті «Захар Беркут» був зрадником? (Прізвище)",
+                answer: "вовк", letter: "И"
+            },
+            {
+                id: 9, left: 95, top: 48, level: "Середній рівень",
+                type: "fill",
+                question: "Заповніть пропуск: Художній засіб, коли неживим предметам надають людських властивостей, — це ___.",
+                answer: "персоніфікація", letter: "Т"
+            },
+            {
+                id: 10, left: 28, top: 53, level: "Середній рівень",
+                type: "input",
+                question: "Який народний месник згадується в однойменній українській народній пісні (Олекса ...)?",
+                answer: "довбуш", letter: "Ь"
+            },
+            {
+                id: 11, left: 48, top: 53, level: "Середній рівень",
+                type: "input",
+                question: "Як звали сина Захара Беркута?",
+                answer: "максим", letter: "Б"
+            },
+            {
+                id: 12, left: 63, top: 55, level: "Середній рівень",
+                type: "fill",
+                question: "Заповніть пропуск: Жанр твору «Ой у лузі червона калина» — це стрілецька ___.",
+                answer: "пісня", letter: "А"
+            },
+
+            // --- ДОСТАТНІЙ РІВЕНЬ (7 завдань = ~30%) ---
+            {
+                id: 13, left: 18, top: 61, level: "Достатній рівень",
+                type: "match",
+                question: "Установіть відповідність між автором та твором:",
+                pairs: [
+                    { left: "1. І. Франко", options: ["Захар Беркут", "Тополя", "Ти знаєш, що ти — людина"], answer: "Захар Беркут" },
+                    { left: "2. Т. Шевченко", options: ["Захар Беркут", "Тополя", "Климко"], answer: "Тополя" },
+                    { left: "3. В. Симоненко", options: ["Тополя", "Ти знаєш, що ти — людина", "Захар Беркут"], answer: "Ти знаєш, що ти — людина" }
+                ],
+                letter: "Ч"
+            },
+            {
+                id: 14, left: 37, top: 63, level: "Достатній рівень",
+                type: "input",
+                question: "Як називається невелика річка/долина, яку затопили тухольці, щоб знищити монголів?",
+                answer: "тухольська", letter: "И"
+            },
+            {
+                id: 15, left: 48, top: 64, level: "Достатній рівень",
+                type: "fill",
+                question: "Заповніть пропуск: Бунчужний або отаман, який об'єднує народ на боротьбу у повісті «Захар Беркут», — це старійшина ___.",
+                answer: "громади", letter: "Т"
+            },
+            {
+                id: 16, left: 77, top: 66, level: "Достатній рівень",
+                type: "input",
+                question: "Як звали дівчину — кохану Максима Беркута?",
+                answer: "мирослава", letter: "И"
+            },
+            {
+                id: 17, left: 13, top: 75, level: "Достатній рівень",
+                type: "match",
+                question: "Установіть відповідність між героєм та його рисою характеру:",
+                pairs: [
+                    { left: "1. Захар Беркут", options: ["мудрий", "підступний", "боязкий"], answer: "мудрий" },
+                    { left: "2. Тугар Вовк", options: ["жертовний", "підступний", "щирий"], answer: "підступний" },
+                    { left: "3. Мирослава", options: ["жадібна", "смілива", "байдужа"], answer: "смілива" }
+                ],
+                letter: "Б"
+            },
+            {
+                id: 18, left: 42, top: 75, level: "Достатній рівень",
+                type: "input",
+                question: "Назва якої народної пісні починається словами «Ой Морозе, Морозенку...»?",
+                answer: "морозенко", letter: "І"
+            },
+            {
+                id: 19, left: 89, top: 72, level: "Достатній рівень",
+                type: "fill",
+                question: "Заповніть пропуск: У піснях Марусі Чурай найчастіше оспівується тема ___.",
+                answer: "кохання", letter: "Л"
+            },
+
+            // --- ВИСОКИЙ РІВЕНЬ (5 завдань = ~20%) ---
+            {
+                id: 20, left: 8, top: 89, level: "Високий рівень",
+                type: "match",
+                question: "Установіть відповідність між твором та його жанром:",
+                pairs: [
+                    { left: "1. Захар Беркут", options: ["історична повість", "балада", "коломийка"], answer: "історична повість" },
+                    { left: "2. Тополя", options: ["балада", "роман", "оповідання"], answer: "балада" },
+                    { left: "3. Ой у лузі червона калина", options: ["казка", "стрілецька пісня", "поема"], answer: "стрілецька пісня" }
+                ],
+                letter: "Ь"
+            },
+            {
+                id: 21, left: 66, top: 89, level: "Високий рівень",
+                type: "input",
+                question: "Який художній засіб ужито у рядку: «Реве та стогне Дніпр широкий»? (Впишіть одне слово)",
+                answer: "персоніфікація", letter: "Ш"
+            },
+            {
+                id: 22, left: 90, top: 89, level: "Високий рівень",
+                type: "fill",
+                question: "Заповніть пропуск: Авторка пісні «Засвіт встали козаченьки» — легендарна Маруся ___.",
+                answer: "чурай", letter: "Е"
+            },
+            {
+                id: 23, left: 10, top: 34, level: "Високий рівень",
+                type: "input",
+                question: "Яке прізвище мав кобзар/поет, чиє життя та творчість вивчають у 7 класі, автор «Мені однаково...»? (Бонусне завдання без літери)",
+                answer: "шевченко", letter: null
+            },
+            {
+                id: 24, left: 82, top: 83, level: "Високий рівень",
+                type: "fill",
+                question: "Заповніть пропуск: Іван Франко назвав силу тухольців у «___» (згуртованості / єдності). Впишіть слово «єдності». (Бонусне завдання без літери)",
+                answer: "єдності", letter: null
+            }
+        ];
+
+        // Стан гри
+        const TOTAL_TIME = 20 * 60; // 20 хвилин
+        let timeLeft = TOTAL_TIME;
+        let timerInterval = null;
+        let score = 0;
+        let student = { lastName: "", firstName: "", sClass: "" };
+        let activeTask = null;
+        let attemptsLeft = 2;
+        let answeredTasks = {}; // { id: true/false }
+        let codeSolved = false;
+        let gameActive = false;
+
+        // Анти-списування: блокування завдання при перемиканні вкладки
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && gameActive && activeTask && answeredTasks[activeTask.id] === undefined) {
+                lockTaskAsWrong(activeTask, "Завдання заблоковано: перехід на іншу вкладку!");
+            }
+        });
+
+        function goToInstructions() {
+            const l = document.getElementById("lastName").value.trim();
+            const f = document.getElementById("firstName").value.trim();
+            const c = document.getElementById("studentClass").value.trim();
+            if (!l || !f || !c) {
+                alert("Будь ласка, заповни всі поля (прізвище, ім'я та клас)!");
+                return;
+            }
+            student = { lastName: l, firstName: f, sClass: c };
+            document.getElementById("reg-overlay").classList.add("hidden");
+            document.getElementById("inst-overlay").classList.remove("hidden");
+        }
+
+        function toggleStartBtn() {
+            document.getElementById("startBtn").disabled = !document.getElementById("agreeCheck").checked;
+        }
+
+        function startGame() {
+            document.getElementById("inst-overlay").classList.add("hidden");
+            gameActive = true;
+            buildUI();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    finishGame();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+            const s = String(timeLeft % 60).padStart(2, '0');
+            const el = document.getElementById("timer");
+            el.textContent = `${m}:${s}`;
+            if (timeLeft <= 120) el.classList.add("timer-warn");
+        }
+
+        function buildUI() {
+            const pills = document.getElementById("task-pills");
+            const map = document.getElementById("map-wrapper");
+
+            tasks.forEach(t => {
+                const p = document.createElement("div");
+                p.className = "pill";
+                p.id = `pill-${t.id}`;
+                p.textContent = t.id;
+                pills.appendChild(p);
+
+                const s = document.createElement("div");
+                s.className = "hotspot";
+                s.id = `spot-${t.id}`;
+                s.style.left = t.left + "%";
+                s.style.top = t.top + "%";
